@@ -1,143 +1,44 @@
-# Vapor 4.21 MC26.2
+# YVvapor
 
-## Release summary
+**A community-maintained Vapor 4.21 Fabric client for Minecraft 26.2.**
 
-This release converts [OpenVapeCN 4.21](https://github.com/OpenVapeCN/VapeV4.21) into a standalone Fabric client mod for Minecraft 26.2.
+YVvapor is a standalone client-side Fabric mod based on the recovered OpenVapeCN 4.21 Java implementation. It runs as a normal Fabric mod and does not include a native DLL, injector, or embedded payload.
 
-The project builds a standard Fabric mod JAR. It does not build or use a native DLL, injector executable, embedded Java payload, or native CMake project.
+> This is an independent project and is not affiliated with or endorsed by the official Vape team.
 
-## Project Scope 
+## Download
 
-This project was created as a proof of concept to determine whether the recovered [OpenVapeCN 4.21](https://github.com/OpenVapeCN/VapeV4.21) Java client could be converted into a standalone Fabric mod for Minecraft 26.2 without relying on native injection.
+The latest build is available in [`dist/`](dist/):
 
-That objective has been completed. The client builds as a standard Fabric mod, loads successfully, and the core integration required to run the recovered client has been implemented.
+- [`Vapor-FabricMC26.2_v4.21-fixed-spear-swapper.jar`](dist/Vapor-FabricMC26.2_v4.21-fixed-spear-swapper.jar) — current client build
+- [`Vapor-FabricMC26.2_v4.21-sources.jar`](dist/Vapor-FabricMC26.2_v4.21-sources.jar) — matching source archive
 
-Individual hacks and modules have received basic functional testing, but the recovered feature set has not been exhaustively tested, validated for complete behavioral accuracy, or compared feature-for-feature against upstream [OpenVapeCN 4.21](https://github.com/OpenVapeCN/VapeV4.21). Reproducing every upstream behavior was not the purpose of this project.
+## Installation
 
-The primary goal was to remove the native DLL/injector architecture and produce a conventional, non-injectable Fabric implementation. With that accomplished, development of this repository is considered complete.
+1. Install Minecraft **26.2** with Fabric Loader **0.19.3 or newer**.
+2. Install Fabric API **0.156.0+26.2 or newer**.
+3. Use **Java 25**.
+4. Put the client JAR in the instance's `mods` folder.
+5. Launch the Fabric instance and press **Right Shift** to open the GUI.
 
-No further updates, compatibility work, module fixes, or upstream parity work are planned. Any broken, incomplete, or inaccurate functionality is left for users who choose to use, modify, or fork the project.
+Use the client only on servers where client-side modifications are allowed.
 
-## Added
+## Current highlights
 
-### Fabric integration
+- Fabric-native client startup and lifecycle integration
+- ClickGUI and overlay rendering
+- Module keybind support for regular keyboard keys and mouse buttons
+- Packet, tick, movement, attack, render, and world-change event hooks
+- Persistent HUD and frame layout state
+- **Spear Swapper** combat module
 
-- Added Fabric mod metadata in [`fabric.mod.json`](src/main/resources/fabric.mod.json).
-- Added `VaporFabricClient` as the Fabric client entrypoint.
-- Added Fabric mixin configuration in [`vapor421.mixins.json`](src/main/resources/vapor421.mixins.json).
-- Added Minecraft 26.2 integration for:
-  - Client startup and tick lifecycle
-  - Keyboard and mouse input
-  - Right Shift ClickGUI activation
-  - Player movement, motion, and attack events
-  - Packet send and receive events
-  - World-change notifications
-  - World and GUI rendering
-  - OpenGL capability management
+### Spear Swapper
 
-### Rendering and UI
+Spear Swapper selects the first spear in the hotbar when left click is pressed or its action keybind is activated. It can optionally return to the original slot after a configurable delay.
 
-- Added Fabric render hooks for the recovered OpenGL-based UI.
-- Added deferred initialization until the first playable world tick.
-- Added handling for Minecraft 26.2's deferred GUI renderer.
-- Vapor HUD elements now render after native HUD mods such as Jade, with inherited clipping state cleared before drawing.
-- Added OpenGL capability restoration for render callbacks.
-- Added Fabric key binding registration for the Right Shift GUI shortcut.
-- Added local frame-state persistence for overlay visibility and layout.
+The multiplayer fix updates the local selected slot and sends the normal held-item-change packet before the attack packet, so the server receives the same hotbar selection as the client.
 
-### Event bridge
-
-- Reconnected the recovered event system to Fabric lifecycle callbacks.
-- Added pre/post tick and render dispatch.
-- Added player tick, motion, travel, attack, packet, and world-change event dispatch.
-- Added cancellation support for outgoing and incoming client packets.
-- Restricted packet interception to active client play connections, excluding status/login traffic.
-
-## Changed
-
-### Build system
-
-The build was migrated to Fabric Loom.
-
-- Fabric Loom manages Minecraft dependencies and mappings.
-- Project name: `vapor421-fabric`.
-- Maven group: `gg.vapor`.
-- Version: `4.21.0`.
-- Minecraft target: 26.2.
-- Fabric Loader requirement: 0.19.3 or newer.
-- Fabric API requirement: `0.156.0+26.2` or newer.
-- Java 25 is required.
-- `jar` produces the standard Fabric JAR; `build` also produces the sources JAR in `build/libs/`.
-
-Expected artifacts:
-
-```text
-build/libs/Vapor-FabricMC26.2_v4.21.jar
-build/libs/Vapor-FabricMC26.2_v4.21-sources.jar
-```
-
-### Runtime identity
-
-- User-facing product metadata, logging, and documentation use the Vapor identity.
-- The recovered Java package namespace remains `gg.vape` for source compatibility.
-
-### Initialization and persistence
-
-- Initialization is scheduled after Minecraft enters a playable world.
-- Item and hotbar-dependent setup is delayed until Minecraft registries and data reload are complete.
-- The legacy frame tree is not constructed before the client is ready.
-- Saved frame state is deferred until all Fabric UI frames exist, so overlay visibility and positions are restored correctly.
-- Startup no longer overwrites saved frame state with an empty layout.
-
-## Removed
-
-### Native injection build inputs and obsolete UI
-
-The release tree no longer contains:
-
-- Native source directory or CMake project
-- Native DLL/injector build tasks
-- `ForgePayloadClassLoader`
-- `NativeEventBridge`
-- `NativePresenceUpdater`
-- Reconstruction metadata referencing a sample DLL
-- The Rearview/off-screen camera renderer and UI
-- The Session Spoof/offline-account login screen and its disconnect trigger
-
-The release JAR contains no `.dll`, `.so`, or `.dylib` files.
-
-### Unsupported release targets
-
-This release supports Fabric on Minecraft 26.2 only. It does not support Forge, legacy Minecraft versions, launcher injection, or direct DLL-based process injection.
-
-## Compatibility
-
-Supported target:
-
-- Minecraft 26.2
-- Fabric Loader 0.19.3+
-- Fabric API 0.156.0+26.2+
-- Java 25
-- Client-side OpenGL rendering
-
-Known limitations:
-
-- Vulkan rendering is not supported.
-- This release is Fabric-only.
-- Native DLL/injector workflows are not included.
-- Online and recovery services are not a supported part of the Fabric release.
-
-## Legacy compatibility note
-
-The recovered Java codebase still contains compatibility-oriented classes such as `NativeBridge` and `ClassTransformer`, plus historical mappings for older environments. They are Java source compatibility remnants; they do not add native binaries or an injector workflow to the published Fabric artifact.
-
-## Build
-
-Windows:
-
-```powershell
-.\gradlew.bat build
-```
+## Build from source
 
 Linux or macOS:
 
@@ -145,31 +46,30 @@ Linux or macOS:
 ./gradlew build
 ```
 
-## License
-
-This repository is provided under [CC0 1.0 Universal](LICENSE). Third-party libraries, trademarks, fonts, textures, and other existing materials remain subject to their respective rights.
-
-## Legal
-
-This is a Fabric conversion of a recovered client implementation by [OpenVapeVN](https://github.com/OpenVapeCN/), and is not based on the original official Vape source.
-
-## YVvapor build artifacts
-
-The `dist/` directory contains the current 26.2 build and its source archive:
-
-- `Vapor-FabricMC26.2_v4.21-fixed-spear-swapper.jar` — Fabric 26.2 client jar with the Spear Swapper multiplayer held-slot packet fix.
-- `Vapor-FabricMC26.2_v4.21-sources.jar` — matching source archive.
-
-The Spear Swapper changes the local hotbar slot and sends the corresponding held-item packet before the attack packet, so multiplayer servers see the spear selection. The client must be used only where the server and its rules permit client-side modifications.
-
-To rebuild the current target on Linux or macOS:
-
-```sh
-./gradlew build
-```
-
-On Windows:
+Windows:
 
 ```powershell
 .\gradlew.bat build
 ```
+
+Build output is written to `build/libs/`.
+
+## Compatibility
+
+| Component | Requirement |
+| --- | --- |
+| Minecraft | 26.2 |
+| Fabric Loader | 0.19.3+ |
+| Fabric API | 0.156.0+26.2 |
+| Java | 25+ |
+| Platform | Fabric client |
+
+This release is not intended for Forge, older Minecraft versions, Vulkan rendering, or native injection workflows.
+
+## Project status
+
+The 26.2 Fabric conversion is the active target. Some recovered modules may still need additional testing and cleanup; contributions and bug reports are welcome.
+
+## Credits and licensing
+
+The recovered Java implementation is attributed to [OpenVapeCN](https://github.com/OpenVapeCN/VapeV4.21). YVvapor's repository is provided under [CC0 1.0 Universal](LICENSE). Third-party libraries, assets, trademarks, and other existing materials remain subject to their own licenses and rights.
