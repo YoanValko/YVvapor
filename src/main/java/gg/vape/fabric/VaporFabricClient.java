@@ -14,11 +14,8 @@ import gg.vape.utils.RenderThreadTaskQueue;
 import gg.vape.utils.render.BufferedGuiRenderPrimitives;
 import gg.vape.utils.render.GuiRenderPrimitives;
 import gg.vape.utils.render.RenderBatchManager;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.Minecraft;
@@ -41,9 +38,6 @@ public final class VaporFabricClient implements net.fabricmc.api.ClientModInitia
     private static final boolean[] previousMouseStates = new boolean[8];
     private static final double[] cursorX = new double[1];
     private static final double[] cursorY = new double[1];
-    private static final KeyMapping OPEN_GUI_KEY = KeyMappingHelper.registerKeyMapping(
-            new KeyMapping("key.vapor421.open_gui", InputConstants.Type.KEYSYM,
-                    GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.MISC));
     private static VaporClickGuiScreen activeGuiScreen;
     private static int renderFramesAfterBootstrap;
     private static GLCapabilities renderCapabilities;
@@ -81,7 +75,6 @@ public final class VaporFabricClient implements net.fabricmc.api.ClientModInitia
             if (!initialized || Vapor.INSTANCE == null) {
                 return;
             }
-            processOpenGuiKey(client);
             pollKeyboard(client.getWindow().handle());
             pollMouse(client.getWindow().handle(), client.getWindow().getWidth(),
                     client.getWindow().getHeight(), client.getWindow().getScreenWidth(),
@@ -207,28 +200,38 @@ private static boolean ensureOpenGlCapabilities() {
             new EventRender3DCallback(RenderSystem.getModelViewMatrixCopy()).fire();
         }
     }
-    private static void processOpenGuiKey(Minecraft client) {
-        while (OPEN_GUI_KEY.consumeClick()) {
-            gg.vape.module.none.ClientSettings clientSettings =
-                    Vapor.INSTANCE.getModManager().getMod(gg.vape.module.none.ClientSettings.class);
-            if (clientSettings == null) {
-                continue;
-            }
-            if (activeGuiScreen != null) {
-                activeGuiScreen.onClose();
-                continue;
-            }
-            // Do not replace vanilla/container screens; this behaves like a
-            // normal Fabric key mapping and opens only from in-game play.
-            if (gg.vape.wrapper.impl.Minecraft.currentScreen().getObject() != null) {
-                continue;
-            }
-            clientSettings.toggle();
-            if (!clientSettings.isInputEnabled()) {
-                activeGuiScreen = new VaporClickGuiScreen();
-                client.gui.setScreen(activeGuiScreen);
-            }
+    /**
+     * Handles the ClickGUI key on the same native callback path as module
+     * binds. The former Fabric KeyMapping queue could consume the press after
+     * the legacy input layer had changed state, leaving the ClickGUI stuck.
+     */
+    public static boolean handleNativeKey(int glfwKey, int action) {
+        if (glfwKey != GLFW.GLFW_KEY_RIGHT_SHIFT) {
+            return false;
         }
+        if (action != GLFW.GLFW_PRESS || !isReady()) {
+            return true;
+        }
+        Minecraft client = Minecraft.getInstance();
+        gg.vape.module.none.ClientSettings clientSettings =
+                Vapor.INSTANCE.getModManager().getMod(gg.vape.module.none.ClientSettings.class);
+        if (clientSettings == null) {
+            return true;
+        }
+        if (activeGuiScreen != null) {
+            activeGuiScreen.onClose();
+            return true;
+        }
+        // Never replace inventory, chat, or another vanilla screen.
+        if (gg.vape.wrapper.impl.Minecraft.currentScreen().getObject() != null) {
+            return true;
+        }
+        clientSettings.toggle();
+        if (!clientSettings.isInputEnabled()) {
+            activeGuiScreen = new VaporClickGuiScreen();
+            client.gui.setScreen(activeGuiScreen);
+        }
+        return true;
     }
 
     private static final class VaporClickGuiScreen extends Screen {
@@ -285,6 +288,17 @@ private static boolean ensureOpenGlCapabilities() {
         @Override
         public void onClose() {
             super.onClose();
+            // Screen.removed() performs the common state cleanup. Keeping this
+            // method empty avoids toggling ClientSettings twice when Minecraft
+            // calls removed() synchronously from setScreen(null).
+        }
+
+        @Override
+        public void removed() {
+            super.removed();
+            if (activeGuiScreen != this) {
+                return;
+            }
             activeGuiScreen = null;
             gg.vape.module.none.ClientSettings clientSettings =
                     Vapor.INSTANCE.getModManager().getMod(gg.vape.module.none.ClientSettings.class);
@@ -316,8 +330,8 @@ private static boolean ensureOpenGlCapabilities() {
                 continue;
             }
             previousKeyStates[glfwKey] = keyDown;
-            // Right Shift is handled by the Fabric KeyMapping above. Sending it
-            // through the legacy bind dispatcher as well would toggle twice.
+            // Right Shift is handled by the native key callback above. Sending
+            // it through the legacy bind dispatcher as well would toggle twice.
             if (glfwKey != GLFW.GLFW_KEY_RIGHT_SHIFT) {
                 dispatcher.getKeyboardState().setKeyState(virtualKey, keyDown);
             }

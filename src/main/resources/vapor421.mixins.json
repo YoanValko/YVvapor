@@ -6,8 +6,10 @@
   "client": [
     "ConnectionMixin",
     "GameRendererMixin",
+    "KeyboardHandlerMixin",
     "LocalPlayerMixin",
     "MinecraftMixin",
+    "MouseHandlerMixin",
     "MultiPlayerGameModeMixin"
   ],
   "injectors": {

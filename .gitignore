@@ -25,6 +25,7 @@
 /shaderpacks/
 
 # Temporary and diagnostic artifacts
+.audit-tools/
 *.log
 hs_err_pid*
 replay_pid*

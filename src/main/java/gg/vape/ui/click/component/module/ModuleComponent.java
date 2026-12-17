@@ -361,6 +361,18 @@ extends InteractiveComponent {
         }
     }
 
+    @Override
+    public void g(gg.vape.ui.click.GuiMouseEvent mouseEvent) {
+        if (mouseEvent.getAction() == MouseButton.LEFT_CLICK
+                && this.bindInput.V$src$Z$1xhop3l()
+                && this.bindInput.i(mouseEvent.getX(), mouseEvent.getY())) {
+            // Keep bind capture independent from the row's enable/disable click.
+            this.bindInput.dispatchPrimaryClick();
+            return;
+        }
+        super.g(mouseEvent);
+    }
+
     public void collapseValueComponents() {
         this.expanded = false;
         for (GuiComponent guiComponent : this.valueComponents) {

@@ -128,7 +128,7 @@ public class GlfwToVirtualKeyCodeMap {
 
 
     public static int toVirtualKey(int glfwKeyCode) {
-        if (glfwKeyCode > glfwToVirtualKeyMap.length - 1) {
+        if (glfwKeyCode < 0 || glfwKeyCode > glfwToVirtualKeyMap.length - 1) {
             return 0;
         }
         return glfwToVirtualKeyMap[glfwKeyCode];
@@ -258,6 +258,16 @@ public class GlfwToVirtualKeyCodeMap {
         GLFW_KEY_END = (int)lArray[23];
         GLFW_KEY_F17 = (int)lArray[105];
         glfwToVirtualKeyMap = new int[10000];
+        // GLFW uses the ASCII values for the top-row digits and letters.
+        // Vapor stores keyboard bindings as Windows-style virtual-key codes,
+        // which are the same values for these keys.  The old generated map
+        // omitted both ranges, making bindings such as H/F/J silently vanish.
+        for (int key = 48; key <= 57; ++key) {
+            GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[key] = key;
+        }
+        for (int key = 65; key <= 90; ++key) {
+            GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[key] = key;
+        }
         GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[32] = 32;
         GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[39] = 222;
         GlfwToVirtualKeyCodeMap.glfwToVirtualKeyMap[44] = 188;

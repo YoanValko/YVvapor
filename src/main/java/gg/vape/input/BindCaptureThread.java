@@ -26,21 +26,24 @@ extends Thread {
     public void run() {
         ClientSettings clientSettings = Vapor.INSTANCE.getModManager().getMod(ClientSettings.class);
         KeyboardInputState keyboardState = InputEventDispatcher.getInstance().getKeyboardState();
-        long lastKeyboardChangeTime = keyboardState.getLastChangeTime();
+        long lastKeyboardPressTime = keyboardState.getLastPressTime();
         long lastMouseChangeTime = MouseInput.getLastChangeTimeBridge();
         ArrayList<Integer> capturedInputs = new ArrayList<Integer>();
         int firstKeyboardKey = -1;
         int firstMouseButton = -1;
         while (true) {
             int inputCode;
+            if (!this.captureTask.isCapturing()) {
+                return;
+            }
             if (Thread.interrupted()) {
                 this.captureTask.finishCapture();
                 return;
             }
             if (firstKeyboardKey != -1 && !keyboardState.isKeyDown(firstKeyboardKey) || firstMouseButton != -1 && !MouseInput.isButtonDown(firstMouseButton) || capturedInputs.size() >= 3) break;
-            if (lastKeyboardChangeTime != keyboardState.getLastChangeTime() && keyboardState.isLastKeyDown()) {
-                lastKeyboardChangeTime = keyboardState.getLastChangeTime();
-                inputCode = keyboardState.getLastKey();
+            if (lastKeyboardPressTime != keyboardState.getLastPressTime()) {
+                lastKeyboardPressTime = keyboardState.getLastPressTime();
+                inputCode = keyboardState.getLastPressedKey();
                 if (capturedInputs.contains(inputCode)) continue;
                 capturedInputs.add(inputCode);
                 if (firstKeyboardKey == -1) {

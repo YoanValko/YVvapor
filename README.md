@@ -152,3 +152,24 @@ This repository is provided under [CC0 1.0 Universal](LICENSE). Third-party libr
 ## Legal
 
 This is a Fabric conversion of a recovered client implementation by [OpenVapeVN](https://github.com/OpenVapeCN/), and is not based on the original official Vape source.
+
+## YVvapor build artifacts
+
+The `dist/` directory contains the current 26.2 build and its source archive:
+
+- `Vapor-FabricMC26.2_v4.21-fixed-spear-swapper.jar` — Fabric 26.2 client jar with the Spear Swapper multiplayer held-slot packet fix.
+- `Vapor-FabricMC26.2_v4.21-sources.jar` — matching source archive.
+
+The Spear Swapper changes the local hotbar slot and sends the corresponding held-item packet before the attack packet, so multiplayer servers see the spear selection. The client must be used only where the server and its rules permit client-side modifications.
+
+To rebuild the current target on Linux or macOS:
+
+```sh
+./gradlew build
+```
+
+On Windows:
+
+```powershell
+.\gradlew.bat build
+```

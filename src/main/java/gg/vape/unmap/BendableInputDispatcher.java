@@ -50,4 +50,3 @@ implements EventListener {
         BendableInputDispatcher.setLegacyComponents(new GuiComponent[1]);
     }
 }
-

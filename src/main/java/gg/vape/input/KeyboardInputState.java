@@ -9,6 +9,8 @@ public class KeyboardInputState {
     private int lastKey;
     private boolean lastKeyDown;
     private long lastChangeTime;
+    private long lastPressTime;
+    private int lastPressedKey = -1;
     private HashMap<Integer, Boolean> keyStates = new HashMap();
     private boolean canceled;
 
@@ -18,6 +20,16 @@ public class KeyboardInputState {
 
     public long getLastChangeTime() {
         return this.lastChangeTime;
+    }
+
+    /** Timestamp of the latest key-down transition, including taps released before polling. */
+    public long getLastPressTime() {
+        return this.lastPressTime;
+    }
+
+    /** Key code from the latest key-down transition. */
+    public int getLastPressedKey() {
+        return this.lastPressedKey;
     }
 
     public boolean isKeyDown(int keyCode) {
@@ -32,6 +44,10 @@ public class KeyboardInputState {
         this.lastChangeTime = System.nanoTime();
         this.lastKeyDown = keyDown;
         this.lastKey = keyCode;
+        if (keyDown) {
+            this.lastPressTime = this.lastChangeTime;
+            this.lastPressedKey = keyCode;
+        }
         EventKeyPress event = new EventKeyPress(keyCode, keyDown);
         event.fire();
         this.canceled = event.isCanceled();
@@ -65,4 +81,3 @@ public class KeyboardInputState {
         this.keyStates.put(keyCode, false);
     }
 }
-

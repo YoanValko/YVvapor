@@ -524,6 +524,10 @@ extends GuiComponent {
                 return;
             }
             if (this.bindInput.V$src$Z$1xhop3l() && this.bindInput.i(guiMouseEvent.getX(), guiMouseEvent.getY())) {
+                // The card handles its own click routing. Dispatch explicitly so
+                // an unbound module's bind icon reliably starts capture instead
+                // of falling through to the module toggle.
+                this.bindInput.dispatchPrimaryClick();
                 return;
             }
             if (this.module.isRequiresBind()) {
@@ -642,4 +646,3 @@ extends GuiComponent {
         this.reorderAction = runnable;
     }
 }
-
